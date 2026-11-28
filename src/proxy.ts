@@ -1,43 +1,24 @@
-import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { emailAllowed, isSupabaseConfigured, supabasePublicEnv } from "@/lib/supabase/env";
-
-const PROTECTED = ["/dashboard", "/year", "/entries", "/upload", "/review", "/import", "/recurring"];
+import { ACCESS_COOKIE, accessToken, tokenMatches } from "@/lib/access";
 
 export async function proxy(request: NextRequest) {
-  if (!isSupabaseConfigured()) return NextResponse.next();
+  const token = accessToken();
+  if (!token) return NextResponse.next();
 
-  let response = NextResponse.next({ request });
-  const { url, key } = supabasePublicEnv();
-  const supabase = createServerClient(url, key, {
-    cookies: {
-      getAll() {
-        return request.cookies.getAll();
-      },
-      setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-        response = NextResponse.next({ request });
-        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
-      },
-    },
-  });
-
-  const { data } = await supabase.auth.getUser();
   const path = request.nextUrl.pathname;
-  const protectedPath = PROTECTED.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
-  if (!protectedPath) return response;
+  if (path === "/access") return NextResponse.next();
 
-  if (!data.user || !emailAllowed(data.user.email)) {
-    const redirectUrl = request.nextUrl.clone();
-    redirectUrl.pathname = "/login";
-    redirectUrl.searchParams.set("next", path);
-    if (data.user && !emailAllowed(data.user.email)) redirectUrl.searchParams.set("error", "forbidden");
-    const redirect = NextResponse.redirect(redirectUrl);
-    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
-    return redirect;
+  const cookie = request.cookies.get(ACCESS_COOKIE)?.value ?? "";
+  if (tokenMatches(cookie, token)) return NextResponse.next();
+
+  if (path.startsWith("/api/")) {
+    return NextResponse.json({ error: "Access token required." }, { status: 401 });
   }
 
-  return response;
+  const url = request.nextUrl.clone();
+  url.pathname = "/access";
+  if (path !== "/") url.searchParams.set("next", path);
+  return NextResponse.redirect(url);
 }
 
 export const config = {

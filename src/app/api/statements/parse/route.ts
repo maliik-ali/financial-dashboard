@@ -1,18 +1,11 @@
 import { createHash } from "node:crypto";
 import { parseN26Statement } from "@/lib/parser/n26";
 import { extractPdfText } from "@/lib/pdf";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { requireUser } from "@/lib/server/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  if (isSupabaseConfigured()) {
-    const auth = await requireUser();
-    if (!auth.ok) return auth.response;
-  }
-
   const form = await request.formData();
   const file = form.get("file");
   if (!(file instanceof File)) return Response.json({ error: "Choose a PDF statement." }, { status: 400 });

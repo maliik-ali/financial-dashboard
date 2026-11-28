@@ -1,11 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
-import { CalendarRange, FileSpreadsheet, LayoutDashboard, List, LogOut, Menu, Repeat, Upload, X } from "lucide-react";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { CalendarRange, FileSpreadsheet, LayoutDashboard, List, Menu, Repeat, Upload, X } from "lucide-react";
 import { useFinance } from "@/components/finance-provider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -26,17 +25,9 @@ function active(pathname: string, href: string) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const { mode, email, notice, clearNotice, resetDemo } = useFinance();
+  const { mode, notice, clearNotice, resetDemo } = useFinance();
   const { theme, setTheme } = useTheme();
   const [open, setOpen] = useState(false);
-
-  async function signOut() {
-    const supabase = createBrowserSupabase();
-    if (supabase) await supabase.auth.signOut();
-    router.push("/");
-    router.refresh();
-  }
 
   const nav = (
     <nav aria-label="Ledger" className="flex flex-col gap-1">
@@ -70,7 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
         {nav}
         <div className="mt-auto flex flex-col gap-2 px-2 text-xs text-muted-foreground">
-          <p>{mode === "demo" ? "Demo ledger" : email}</p>
+          <p>{mode === "demo" ? "Demo ledger" : "Malik Ali"}</p>
           <Button type="button" variant="outline" size="sm" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
             Toggle theme
           </Button>
@@ -78,11 +69,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Button type="button" variant="ghost" size="sm" onClick={resetDemo}>
               Reset sample year
             </Button>
-          ) : (
-            <Button type="button" variant="ghost" size="sm" onClick={signOut}>
-              <LogOut className="size-4" /> Sign out
-            </Button>
-          )}
+          ) : null}
         </div>
       </aside>
       <div className="min-w-0">

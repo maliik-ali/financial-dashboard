@@ -12,7 +12,6 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
-    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
@@ -22,6 +21,7 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "recharts": "^3.11.2",
+    "server-only": "^0.0.1",
     "unpdf": "^2.2.3"
   },
   "devDependencies": {

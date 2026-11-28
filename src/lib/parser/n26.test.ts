@@ -206,5 +206,13 @@ describe("category seed", () => {
     expect(followUp).toContain("create index if not exists entries_account_id_idx");
     expect(followUp).toContain("create index if not exists recurring_items_category_slug_idx");
     expect(followUp).toContain("create index if not exists account_balances_user_id_idx");
+
+    const singleOwner = readFileSync("supabase/migrations/20261128110000_single_owner.sql", "utf8");
+    expect(singleOwner).toContain("drop function if exists public.handle_new_user()");
+    expect(singleOwner).toContain("drop trigger if exists on_auth_user_created on auth.users");
+    expect(singleOwner).toContain("enable row level security");
+    expect(singleOwner).toContain("revoke all on table public.entries from public, anon, authenticated");
+    expect(singleOwner).toContain("('Personal'), ('Business'), ('Savings')");
+    expect(singleOwner).not.toContain("create policy");
   });
 });

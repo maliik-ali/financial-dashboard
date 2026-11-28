@@ -4,8 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { CATEGORIES } from "@/lib/categories";
 import { buildDemoLedger } from "@/lib/demo/seed";
 import { round2 } from "@/lib/money";
-import type { Balance, Entry, EntryInput, LedgerData, StatementMeta } from "@/lib/types";
-import type { StatementCommit } from "@/lib/server/ledger";
+import type { Balance, Entry, EntryInput, LedgerData, StatementCommit, StatementMeta } from "@/lib/types";
 
 type Mode = "demo" | "live";
 
@@ -365,8 +364,8 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
         <div className="rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
           <h1 className="text-lg font-medium">Ledger unavailable</h1>
           <p className="mt-2 text-sm text-muted-foreground">{error}</p>
-          <a href="/login" className="mt-4 inline-block text-sm text-primary">
-            Back to sign in
+          <a href="/dashboard" className="mt-4 inline-block text-sm text-primary">
+            Try again
           </a>
         </div>
       </div>

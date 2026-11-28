@@ -1,16 +1,20 @@
+import "server-only";
+
+/** Server-only. Do not import this module from a client component. */
+export function supabaseUrl() {
+  return process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
+}
+
 export function isSupabaseConfigured() {
-  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  return Boolean(supabaseUrl() && process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
-export function emailAllowed(email: string | null | undefined) {
-  const allow = process.env.ALLOWED_EMAIL?.trim().toLowerCase();
-  if (!allow) return true;
-  return (email ?? "").trim().toLowerCase() === allow;
-}
-
-export function supabasePublicEnv() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) throw new Error("Supabase env vars are missing.");
-  return { url, key };
+/** Null when nothing is configured (demo mode). A message when the config is only half set. */
+export function supabaseConfigError() {
+  const url = supabaseUrl();
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url && !key) return null;
+  if (!url) return "Set SUPABASE_URL (server-only). The browser does not talk to Supabase.";
+  if (!key) return "Set SUPABASE_SERVICE_ROLE_KEY. Do not use the anon key.";
+  return null;
 }

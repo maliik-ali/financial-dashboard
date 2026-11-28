@@ -68,6 +68,19 @@ export type LedgerData = {
   balances: Balance[];
 };
 
+export type StatementCommit = {
+  filename: string;
+  fileHash: string | null;
+  accountName: string;
+  iban: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  openingBalance: number | null;
+  closingBalance: number | null;
+  allowDuplicateFile?: boolean;
+  entries: EntryInput[];
+};
+
 export type EntryInput = {
   occurredOn: string;
   name: string;
