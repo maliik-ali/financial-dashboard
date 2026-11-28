@@ -1,6 +1,7 @@
 import { categorizeTransaction, mergeSameDay, type RawTransaction } from "@/lib/categorize";
 import { makeFingerprint, withUniqueFingerprints } from "@/lib/fingerprint";
 import { findLastAmount, germanDateToIso, round2 } from "@/lib/money";
+import { parseModernN26 } from "@/lib/parser/n26-modern";
 
 export type ParsedTransaction = {
   date: string;
@@ -26,6 +27,7 @@ export type ParsedStatement = {
   closingBalance: number | null;
   warnings: string[];
   transactions: ParsedTransaction[];
+  spaceBalances: { accountName: string; asOf: string; balance: number }[];
 };
 
 const BOOKING =
@@ -246,6 +248,21 @@ function classifyRows(rows: RawTransaction[]): ParsedTransaction[] {
 
 export function parseN26Statement(text: string, options?: { filename?: string }): ParsedStatement {
   const normalized = normalize(text);
+  const modern = parseModernN26(normalized);
+  if (modern && modern.rows.length > 0) {
+    const transactions = classifyRows(mergeSameDay(modern.rows));
+    return {
+      accountName: modern.accountName,
+      iban: modern.iban,
+      periodStart: modern.periodStart,
+      periodEnd: modern.periodEnd,
+      openingBalance: modern.openingBalance,
+      closingBalance: modern.closingBalance,
+      warnings: transactions.length ? [] : ["No transactions were found."],
+      transactions,
+      spaceBalances: modern.spaceBalances,
+    };
+  }
   const header = headerOf(normalized);
   const accountName = detectAccount(header, options?.filename);
   const { periodStart, periodEnd } = extractPeriod(header);
@@ -288,5 +305,6 @@ export function parseN26Statement(text: string, options?: { filename?: string })
     closingBalance,
     warnings,
     transactions,
+    spaceBalances: [],
   };
 }

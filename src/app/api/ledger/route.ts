@@ -98,7 +98,7 @@ export async function POST(request: Request) {
         break;
       }
       case "save-recurring": {
-        const item = body.item as { id?: string; name: string; amount: number; categorySlug: string; active: boolean };
+        const item = body.item as { id?: string; name: string; amount: number | null; categorySlug: string; active: boolean };
         await saveRecurring(supabase, item);
         notice = "Recurring item saved.";
         break;

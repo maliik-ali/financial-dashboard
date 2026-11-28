@@ -21,7 +21,7 @@ type FinanceContextValue = {
   deleteEntry: (id: string) => Promise<void>;
   commitStatements: (statements: StatementCommit[]) => Promise<string>;
   importCsv: (text: string, defaultMonth: string, defaultAccount: string) => Promise<string>;
-  saveRecurring: (item: { id?: string; name: string; amount: number; categorySlug: string; active: boolean }) => Promise<void>;
+  saveRecurring: (item: { id?: string; name: string; amount: number | null; categorySlug: string; active: boolean }) => Promise<void>;
   deleteRecurring: (id: string) => Promise<void>;
   saveBudget: (year: number, monthlyLimit: number) => Promise<void>;
   saveBalance: (accountName: string, asOf: string, balance: number) => Promise<void>;
@@ -237,17 +237,20 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
             closingBalance: statement.closingBalance,
             createdAt: new Date().toISOString(),
           }));
-          const balances: Balance[] = statements
-            .filter((statement) => statement.periodEnd && statement.closingBalance !== null)
-            .map((statement) => ({
-              accountName: statement.accountName,
-              asOf: statement.periodEnd as string,
-              balance: statement.closingBalance as number,
-            }));
+          const balances: Balance[] = statements.flatMap((statement) => {
+            if (statement.spaceBalances && statement.spaceBalances.length > 0) return statement.spaceBalances;
+            if (statement.periodEnd && statement.closingBalance !== null) {
+              return [{ accountName: statement.accountName, asOf: statement.periodEnd, balance: statement.closingBalance }];
+            }
+            return [];
+          });
           setData({
             ...data,
             entries: next,
-            accounts: withAccounts(data, statements.map((statement) => statement.accountName)),
+            accounts: withAccounts(data, [
+              ...statements.map((statement) => statement.accountName),
+              ...statements.flatMap((statement) => (statement.spaceBalances ?? []).map((space) => space.accountName)),
+            ]),
             statements: [...statementsMeta, ...data.statements],
             balances: mergeBalances(data.balances, balances),
           });
@@ -301,8 +304,8 @@ export function FinanceProvider({ children }: { children: ReactNode }) {
       async saveRecurring(item) {
         if (mode === "demo") {
           const recurring = item.id
-            ? data.recurring.map((row) => (row.id === item.id ? { ...row, ...item, amount: round2(item.amount), cadence: "monthly" as const } : row))
-            : [...data.recurring, { ...item, id: crypto.randomUUID(), cadence: "monthly" as const, amount: round2(item.amount) }];
+            ? data.recurring.map((row) => (row.id === item.id ? { ...row, ...item, amount: item.amount === null ? null : round2(item.amount), cadence: "monthly" as const } : row))
+            : [...data.recurring, { ...item, id: crypto.randomUUID(), cadence: "monthly" as const, amount: item.amount === null ? null : round2(item.amount) }];
           setData({ ...data, recurring });
           setNotice("Recurring item saved.");
           return;

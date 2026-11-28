@@ -14,13 +14,13 @@ export function RecurringView() {
   const [amount, setAmount] = useState("");
   const [categorySlug, setCategorySlug] = useState("rent");
   const expenseItems = data.recurring.filter((item) => categoryBySlug(item.categorySlug, data.categories)?.kind === "expense" && item.active);
-  const total = expenseItems.reduce((sum, item) => sum + item.amount, 0);
+  const total = expenseItems.reduce((sum, item) => sum + (item.amount ?? 0), 0);
 
   return (
     <div className="flex flex-col gap-5">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Recurring</h1>
-        <p className="text-sm text-muted-foreground">Autodebit subscriptions. Internet and pocket money start as placeholders you can edit. Grocery stays itemized on the sheet, so it is not in this total.</p>
+        <p className="text-sm text-muted-foreground">Autodebit lines from the sheet. Amounts come from the November statement when that debit is on it. “Needs amount” means Malik still has to fill it in. Grocery stays itemized, so it is not in this total.</p>
       </div>
       <div className="rounded-xl border bg-card px-7 py-4">
         <StatCard label="Monthly total" value={formatEUR(total)} caption="Active expense subscriptions" />
@@ -32,7 +32,8 @@ export function RecurringView() {
             <span className="text-muted-foreground">{categoryBySlug(item.categorySlug, data.categories)?.name}</span>
             <input
               className={inputClass + " w-28"}
-              defaultValue={String(item.amount)}
+              defaultValue={item.amount === null ? "" : String(item.amount)}
+              placeholder="Needs amount"
               aria-label={`${item.name} amount`}
               onBlur={(event) => {
                 const value = Number(event.target.value);

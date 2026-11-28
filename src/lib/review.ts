@@ -13,6 +13,7 @@ export type ReviewStatement = {
   periodEnd: string | null;
   openingBalance: number | null;
   closingBalance: number | null;
+  spaceBalances: { accountName: string; asOf: string; balance: number }[];
   warnings: string[];
 };
 
@@ -39,6 +40,7 @@ export function statementFromParsed(parsed: ParsedStatement, filename: string, f
     periodEnd: parsed.periodEnd,
     openingBalance: parsed.openingBalance,
     closingBalance: parsed.closingBalance,
+    spaceBalances: parsed.spaceBalances ?? [],
     warnings: parsed.warnings,
   };
 }

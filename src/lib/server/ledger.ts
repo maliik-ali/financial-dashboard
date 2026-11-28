@@ -150,7 +150,7 @@ export async function loadLedger(supabase: SupabaseClient): Promise<LedgerData> 
   const mappedRecurring: RecurringItem[] = (recurring.data ?? []).map((row) => ({
     id: row.id as string,
     name: row.name as string,
-    amount: Number(row.amount),
+    amount: row.amount === null || row.amount === undefined ? null : Number(row.amount),
     categorySlug: row.category_slug as string,
     active: Boolean(row.active),
     cadence: "monthly",
@@ -257,12 +257,23 @@ export async function commitStatements(supabase: SupabaseClient, statements: Sta
       .select("id")
       .single();
     if (saved.error) throw new LedgerError(saved.error.message);
-    if (statement.periodEnd && statement.closingBalance !== null) {
+    const closings =
+      statement.spaceBalances && statement.spaceBalances.length > 0
+        ? statement.spaceBalances
+        : statement.periodEnd && statement.closingBalance !== null
+          ? [{ accountName: statement.accountName, asOf: statement.periodEnd, balance: statement.closingBalance }]
+          : [];
+    for (const closing of closings) {
+      if (!closing.asOf || !Number.isFinite(closing.balance)) continue;
+      const closingAccountId =
+        closing.accountName.trim() === statement.accountName.trim()
+          ? accountId
+          : await upsertAccount(supabase, closing.accountName, null);
       const balance = await supabase.from("account_balances").upsert(
         {
-          account_id: accountId,
-          as_of: statement.periodEnd,
-          balance: statement.closingBalance,
+          account_id: closingAccountId,
+          as_of: closing.asOf,
+          balance: closing.balance,
           source: "statement",
         },
         { onConflict: "account_id,as_of" },
@@ -309,14 +320,14 @@ export async function deleteEntry(supabase: SupabaseClient, id: string) {
 
 export async function saveRecurring(
   supabase: SupabaseClient,
-  item: { id?: string; name: string; amount: number; categorySlug: string; active: boolean },
+  item: { id?: string; name: string; amount: number | null; categorySlug: string; active: boolean },
 ) {
   if (!item.name.trim()) throw new LedgerError("Name is required.");
-  if (!Number.isFinite(item.amount) || item.amount < 0) throw new LedgerError("Amount must be zero or more.");
+  if (item.amount !== null && (!Number.isFinite(item.amount) || item.amount < 0)) throw new LedgerError("Amount must be zero or more.");
   if (!isKnownSlug(item.categorySlug)) throw new LedgerError("Unknown category.");
   const payload = {
     name: item.name.trim(),
-    amount: round2(item.amount),
+    amount: item.amount === null ? null : round2(item.amount),
     category_slug: item.categorySlug,
     active: item.active,
     cadence: "monthly",

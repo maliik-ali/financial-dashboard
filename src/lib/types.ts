@@ -35,7 +35,7 @@ export type Balance = {
 export type RecurringItem = {
   id: string;
   name: string;
-  amount: number;
+  amount: number | null;
   categorySlug: string;
   active: boolean;
   cadence: "monthly";
@@ -68,6 +68,12 @@ export type LedgerData = {
   balances: Balance[];
 };
 
+export type SpaceBalance = {
+  accountName: string;
+  asOf: string;
+  balance: number;
+};
+
 export type StatementCommit = {
   filename: string;
   fileHash: string | null;
@@ -77,6 +83,8 @@ export type StatementCommit = {
   periodEnd: string | null;
   openingBalance: number | null;
   closingBalance: number | null;
+  /** Closings for every N26 space in one PDF (Personal, Business, Savings). */
+  spaceBalances?: SpaceBalance[];
   allowDuplicateFile?: boolean;
   entries: EntryInput[];
 };
