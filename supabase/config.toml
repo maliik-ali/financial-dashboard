@@ -1,0 +1,9 @@
+# Supabase CLI config for `supabase link` / `supabase db push`.
+# Project: https://supabase.com/dashboard/project/nyfzjpqrghpukeohsqwi
+project_id = "nyfzjpqrghpukeohsqwi"
+
+[db]
+major_version = 15
+
+[db.seed]
+enabled = false
