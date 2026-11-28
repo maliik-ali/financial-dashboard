@@ -41,35 +41,45 @@ export function buildDemoLedger(): LedgerData {
   };
 
   for (let month = 1; month <= 11; month += 1) {
-    add({ occurredOn: iso(month, 2), name: "Rent", amount: -1338, categorySlug: "rent", accountName: "Personal", counterparty: "Demo Landlord" });
-    add({ occurredOn: iso(month, 2), name: "Garage", amount: -90, categorySlug: "garage", accountName: "Personal", counterparty: "Demo Garage" });
+    add({ occurredOn: iso(month, 2), name: "Apartment Rent Stuttgart", amount: -1639.66, categorySlug: "rent", accountName: "Personal", counterparty: "GWG (sample)" });
+    add({ occurredOn: iso(month, 2), name: "Garage Rent Stuttgart", amount: -90, categorySlug: "garage", accountName: "Personal", counterparty: "GWG (sample)" });
+    add({ occurredOn: iso(month, 2), name: "Rolland Legal insurance", amount: -32.69, categorySlug: "autodebit", accountName: "Personal", counterparty: "ROLAND (sample)" });
     add({ occurredOn: iso(month, 3), name: "AOK", amount: -403.7, categorySlug: "aok", accountName: "Personal", counterparty: "AOK (sample)" });
-    add({ occurredOn: iso(month, 3), name: "Vodafone", amount: -44.99, categorySlug: "vodafone", accountName: "Personal", counterparty: "Vodafone (sample)" });
-    add({ occurredOn: iso(month, 4), name: "Internet", amount: -39.99, categorySlug: "internet", accountName: "Personal", counterparty: "Demo Netz GmbH" });
-    add({ occurredOn: iso(month, 5), name: "Pocket Money", amount: -50, categorySlug: "pocket-money", accountName: "Personal", counterparty: "Pocket money" });
+    add({ occurredOn: iso(month, 3), name: "VodaFone", amount: -44.99, categorySlug: "vodafone", accountName: "Personal", counterparty: "Vodafone (sample)" });
+    add({ occurredOn: iso(month, 12), name: "Vattenfall", amount: -76.06, categorySlug: "autodebit", accountName: "Personal", counterparty: "Vattenfall (sample)" });
 
     const total = grocery[month - 1];
-    const edeka = round2(total * 0.58);
-    const pathan = round2(total * 0.27);
-    const outing = round2(total - edeka - pathan);
-    add({
-      occurredOn: iso(month, 7),
-      name: "Edeka",
-      amount: -edeka,
-      categorySlug: "grocery",
-      accountName: "Personal",
-      counterparty: month % 2 === 0 ? "Rewe (sample)" : "Lidl (sample)",
-    });
+    const edeka = round2(total * 0.46);
+    const lidl = round2(total * 0.22);
+    const pathan = round2(total * 0.16);
+    const muller = round2(total * 0.06);
+    const outing = round2(total - edeka - lidl - pathan - muller);
+    add({ occurredOn: iso(month, 6), name: "Edeka", amount: -edeka, categorySlug: "grocery", accountName: "Personal", counterparty: "Edeka (sample)" });
+    add({ occurredOn: iso(month, 8), name: "Lidl", amount: -lidl, categorySlug: "grocery", accountName: "Personal", counterparty: "Lidl (sample)" });
     add({ occurredOn: iso(month, 9), name: "Pathan", amount: -pathan, categorySlug: "grocery", accountName: "Personal", counterparty: "Khan Supermarkt (sample)" });
+    add({ occurredOn: iso(month, 10), name: "Muller", amount: -muller, categorySlug: "grocery", accountName: "Personal", counterparty: "Muller (sample)" });
     add({ occurredOn: iso(month, 17), name: "Outing", amount: -outing, categorySlug: "grocery", accountName: "Personal", counterparty: "Sample Imbiss" });
 
     add({ occurredOn: iso(month, 12), name: "Diesel", amount: -diesel[month - 1], categorySlug: "car", accountName: "Personal", counterparty: "Shell (sample)" });
     add({ occurredOn: iso(month, 14), name: "Parking", amount: -5.5, categorySlug: "car", accountName: "Personal", counterparty: "EasyPark (sample)" });
     add({ occurredOn: iso(month, 11), name: "Grok xAI", amount: -30, categorySlug: "business", accountName: "Business", counterparty: "xAI (sample)" });
 
-    add({ occurredOn: iso(month, 3), name: "Kindergeld", amount: 1036, categorySlug: "kindergeld", accountName: "Personal", counterparty: "Familienkasse (sample)" });
-    add({ occurredOn: iso(month, 3), name: "Kinderzuschlag", amount: 951, categorySlug: "kinderzuschlag", accountName: "Personal", counterparty: "Familienkasse (sample)" });
-    add({ occurredOn: iso(month, 18), name: "ALG 1", amount: 1284.6, categorySlug: "alg1", accountName: "Personal", counterparty: "Agentur für Arbeit (sample)" });
+    add({ occurredOn: iso(month, 12), name: "KinderGeld", amount: 1036, categorySlug: "kindergeld", accountName: "Personal", counterparty: "Familienkasse (sample)" });
+    add({ occurredOn: iso(month, 12), name: "Kinderzuschlag", amount: 951, categorySlug: "kinderzuschlag", accountName: "Personal", counterparty: "Familienkasse (sample)" });
+    if (month === 11) {
+      add({
+        occurredOn: iso(month, 24),
+        name: "Salary",
+        amount: 2366.1,
+        categorySlug: "salary",
+        accountName: "Personal",
+        counterparty: "Bundesagentur für Arbeit (sample)",
+        needsReview: true,
+        description: "November statement credit. Confirm this is Salary and not ALG.",
+      });
+    } else {
+      add({ occurredOn: iso(month, 18), name: "ALG 1", amount: 1284.6, categorySlug: "alg1", accountName: "Personal", counterparty: "Agentur für Arbeit (sample)" });
+    }
 
     const project = freelance[month];
     if (project) {

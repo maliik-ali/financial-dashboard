@@ -53,7 +53,7 @@ export function EntriesView() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Entries</h1>
-          <p className="text-sm text-muted-foreground">Same sections as the monthly sheet. Grocery lines sit inside Autodebit.</p>
+          <p className="text-sm text-muted-foreground">Same sections as the month sheet. Grocery is one line per store. The month sheet also rolls those stores into the Autodebit Grocery line.</p>
         </div>
         <MonthSwitcher month={month} />
       </div>

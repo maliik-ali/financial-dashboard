@@ -59,13 +59,31 @@ export function merchantKey(counterparty: string, description: string) {
 export function isInternalTransfer(text: string) {
   const normalized = text.toLowerCase().replace(/\s+/g, " ");
   if (
-    /\b(an|von|to|from|auf|nach)\s+(?:space\s+|n26\s+)?["']?(savings|business|personal|main(?: account)?)["']?\b/.test(
+    /\b(an|von|to|from|auf|nach)\s+(?:space\s+|n26\s+)?["']?(savings|business(?:\s+account)?|personal(?:\s+account)?|main(?:\s+account)?)["']?\b/.test(
       normalized,
     )
   ) {
     return true;
   }
   return /\b(space transfer|umbuchung zwischen|zwischen eigenen|eigenes konto)\b/.test(normalized);
+}
+
+/** Store label on the grocery list. Aldi, Lidl, Rewe and Edeka stay separate. */
+export function groceryStoreName(text: string) {
+  const value = text.toLowerCase();
+  if (/hak\s*verdi/.test(value)) return "Hak Verdi";
+  if (/\b(khan|pathan)\b/.test(value)) return "Pathan";
+  if (/\blidl\b/.test(value)) return "Lidl";
+  if (/\baldi\b/.test(value)) return "Aldi";
+  if (/\brewe\b/.test(value)) return "Rewe";
+  if (/e-?\s*center|\bedeka\b/.test(value)) return "Edeka";
+  if (/müller|mueller|\bmuller\b/.test(value)) return "Muller";
+  if (/\bveit\b/.test(value)) return "Veit";
+  if (/\boffice\b/.test(value)) return "Office";
+  if (/bars\s*&\s*restaurants|restaurant|imbiss|lieferando|\bwolt\b|uber\s*eats|mcdonald|burger\s*king|\bpizza\b|\bcaf[eé]\b|starbucks|döner|doener|kebab|tombik|bäckerei|baeckerei/.test(value)) {
+    return "Outing";
+  }
+  return null;
 }
 
 export function isAtm(text: string) {
@@ -112,7 +130,7 @@ function splitFamilienkasse(tx: RawTransaction): ClassifiedLeg[] {
     return [
       {
         categorySlug: "kindergeld",
-        name: "Kindergeld",
+        name: "KinderGeld",
         amount: KINDERGELD,
         counterparty: party,
         description: note,
@@ -131,7 +149,7 @@ function splitFamilienkasse(tx: RawTransaction): ClassifiedLeg[] {
     ];
   }
   if (tx.amount > 0 && near(tx.amount, KINDERGELD)) {
-    return [{ categorySlug: "kindergeld", name: "Kindergeld", amount: round2(tx.amount), counterparty: party, description: tx.description, needsReview: false, flags: [] }];
+    return [{ categorySlug: "kindergeld", name: "KinderGeld", amount: round2(tx.amount), counterparty: party, description: tx.description, needsReview: false, flags: [] }];
   }
   if (tx.amount > 0 && near(tx.amount, KINDERZUSCHLAG)) {
     return [{ categorySlug: "kinderzuschlag", name: "Kinderzuschlag", amount: round2(tx.amount), counterparty: party, description: tx.description, needsReview: false, flags: [] }];
@@ -162,40 +180,46 @@ function shoppingName(text: string, counterparty: string) {
 }
 
 function classifyIncome(tx: RawTransaction, text: string): ClassifiedLeg {
+  if (/service-?\s*haus/i.test(text)) return leg(tx, "salary", "Salary", true, []);
   if (/agentur für arbeit|agentur fur arbeit|bundesagentur|\balg\s*1\b|arbeitslosengeld/i.test(text)) {
     return leg(tx, "alg1", "ALG 1", false, []);
   }
-  if (/paypal|payoneer|toptal|upwork|\bstripe\b/i.test(text)) {
-    return leg(tx, "freelance", freelanceName(tx), false, []);
-  }
+  if (/\bklarna\b/i.test(text)) return leg(tx, "klarna", "Klarna", false, []);
+  if (/paypal|payoneer|toptal|upwork/i.test(text)) return leg(tx, "freelance", freelanceName(tx), false, []);
+  if (/\bstripe\b/i.test(text) && tx.amount > 0) return leg(tx, "freelance", freelanceName(tx), false, []);
   return leg(tx, "other-income", tx.counterparty || "Income", true, []);
 }
 
 function classifyExpense(tx: RawTransaction, text: string): ClassifiedLeg {
+  if (/gwg|wohnungs-?\s*und\s+gewerbebau/i.test(text)) {
+    if (near(tx.amount, 90)) return leg(tx, "garage", "Garage Rent Stuttgart", false, []);
+    return leg(tx, "rent", "Apartment Rent Stuttgart", false, []);
+  }
+  if (/roland|rolland/i.test(text)) return leg(tx, "autodebit", "Rolland Legal insurance", false, []);
+  if (/vattenfall/i.test(text)) return leg(tx, "autodebit", "Vattenfall", false, []);
+  if (/ssb\b|logpay|train ticket/i.test(text)) return leg(tx, "autodebit", "Train Ticket", true, []);
   if (/\b(deutsche bahn|db vertrieb|flixbus|booking\.com|airbnb|ryanair|lufthansa|eurowings)\b|\bhotel\b/i.test(text)) {
     return leg(tx, "tour", tx.counterparty || "Tour", false, []);
   }
-  if (/miete|\brent\b|warmmiete/i.test(text)) return leg(tx, "rent", "Rent", false, []);
+  if (/mietforderung|warmmiete|\bmiete\b|\brent\b/i.test(text)) return leg(tx, "rent", "Rent", false, []);
   if (/garage|stellplatz|tiefgarage/i.test(text)) return leg(tx, "garage", "Garage", false, []);
   if (/\baok\b|krankenversicherung/i.test(text)) return leg(tx, "aok", "AOK", false, []);
-  if (/taschengeld|pocket money/i.test(text)) return leg(tx, "pocket-money", "Pocket Money", false, []);
+  if (/ott?onova/i.test(text)) return leg(tx, "autodebit", "Ottonova Insurance", false, []);
+  if (/taschengeld|pocket money/i.test(text)) return leg(tx, "pocket-money", "Sam Pocket Money", false, []);
+  if (/\bo2\b|iphone internet/i.test(text)) return leg(tx, "internet", "O2 iPhone internet", false, []);
   if (/internet|festnetz|\bdsl\b|kabelinternet/i.test(text) && !/mobilfunk/i.test(text)) {
     return leg(tx, "internet", "Internet", false, []);
   }
-  if (/vodafone/i.test(text)) return leg(tx, "vodafone", "Vodafone", false, []);
-  if (/\b(khan|pathan)\b/i.test(text)) return leg(tx, "grocery", "Pathan", false, []);
-  if (/\b(restaurant|imbiss|lieferando|wolt|uber\s*eats|mcdonald|burger\s*king|pizza|cafe|café|starbucks|döner|doener|kebab|bäckerei|baeckerei)\b/i.test(text)) {
-    return leg(tx, "grocery", "Outing", false, []);
-  }
-  if (/\b(edeka|lidl|aldi|müller|muller|rewe|netto|penny|kaufland)\b/i.test(text)) {
-    return leg(tx, "grocery", "Edeka", false, []);
-  }
-  if (/\b(shell|aral|esso|tankstelle|diesel|benzin|easypark|parkhaus|apcoa|q-park|kfz|huk)\b|parking/i.test(text)) {
+  if (/vodafone/i.test(text)) return leg(tx, "vodafone", "VodaFone", false, []);
+  const store = groceryStoreName(text);
+  if (store) return leg(tx, "grocery", store, false, []);
+  if (/\b(shell|aral|esso|avia|tankstelle|diesel|benzin|easypark|parkhaus|apcoa|q-park|kfz|huk)\b|parking|mastercard\s*[•·]\s*auto/i.test(text)) {
     return leg(tx, "car", carName(text, tx.counterparty), false, []);
   }
-  if (/grok|\bx\.?ai\b/i.test(text)) return leg(tx, "business", "Grok xAI", false, []);
+  if (/grok|\bx\.?ai\b|anthropic/i.test(text)) return leg(tx, "business", /anthropic/i.test(text) ? "Anthropic" : "Grok xAI", false, []);
+  if (/name-?cheap|ionos|\bveed\b|capcut/i.test(text)) return leg(tx, "business", tx.counterparty || "Business", false, []);
   if (/stripe/i.test(text)) return leg(tx, "business", "Stripe fees", false, []);
-  if (/amazon|zalando|\botto\b|ikea|mediamarkt|saturn|about you|h&m/i.test(text)) {
+  if (/amazon|zalando|\botto\b|ikea|mediamarkt|saturn|about you|h&m|h_m|primark|\bzara\b|pepco|\btedi\b|euroshop/i.test(text)) {
     return leg(tx, "shopping", shoppingName(text, tx.counterparty), false, []);
   }
   return leg(tx, "one-time", tx.counterparty || "One-time", true, []);
@@ -217,7 +241,7 @@ export function categorizeTransaction(tx: RawTransaction): ClassifiedLeg[] {
 
 export function canMergeMerchant(tx: RawTransaction) {
   const text = `${tx.counterparty} ${tx.description} ${tx.bookingType}`;
-  if (isInternalTransfer(text) || isAtm(text) || /familienkasse|familien\s*kasse/i.test(text)) return false;
+  if (isInternalTransfer(text) || isAtm(text) || /familienkasse|familien\s*kasse|gwg|roland|rolland|vattenfall/i.test(text)) return false;
   return merchantKey(tx.counterparty, tx.description).length >= 3;
 }
 

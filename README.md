@@ -52,7 +52,8 @@ SQL editor: open [the SQL editor](https://supabase.com/dashboard/project/nyfzjpq
 1. `supabase/migrations/20261128090000_init.sql` (already applied on this project)
 2. `supabase/migrations/20261128093000_harden_functions.sql` (already applied; safe to run again)
 3. `supabase/migrations/20261128100000_rls_initplan_and_fk_indexes.sql`
-4. `supabase/migrations/20261128110000_single_owner.sql` (apply this one now)
+4. `supabase/migrations/20261128110000_single_owner.sql`
+5. `supabase/migrations/20261128120000_sheet_categories.sql` (sheet names and November amounts)
 
 Or with the CLI:
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { CATEGORIES } from "@/lib/categories";
 import { isInternalTransfer } from "@/lib/categorize";
 import { round2 } from "@/lib/money";
@@ -34,15 +34,17 @@ describe("N26 statement parser", () => {
     expect(kindergeld[0].amount).toBe(1036);
     expect(zuschlag[0].amount).toBe(951);
     expect(kindergeld[0].flags).toContain("split");
-    expect(kindergeld[0].name).toBe("Kindergeld");
+    expect(kindergeld[0].name).toBe("KinderGeld");
   });
 
   it("merges same-day Lidl charges and maps grocery shorthands", () => {
     const grocery = bySlug(statement, "grocery");
-    const edeka = grocery.filter((row) => row.name === "Edeka");
-    expect(edeka.map((row) => row.amount).sort((a, b) => a - b)).toEqual([-24.52, -22.3]);
-    expect(edeka.find((row) => row.amount === -24.52)?.mergedCount).toBe(2);
-    expect(edeka.find((row) => row.amount === -24.52)?.flags).toContain("merged");
+    const lidl = grocery.filter((row) => row.name === "Lidl");
+    const aldi = grocery.filter((row) => row.name === "Aldi");
+    expect(lidl.map((row) => row.amount)).toEqual([-24.52]);
+    expect(lidl[0]?.mergedCount).toBe(2);
+    expect(lidl[0]?.flags).toContain("merged");
+    expect(aldi.map((row) => row.amount)).toEqual([-22.3]);
     expect(grocery.find((row) => row.name === "Pathan")?.amount).toBe(-31.8);
     expect(grocery.find((row) => row.name === "Outing")?.amount).toBe(-14.5);
   });
@@ -87,10 +89,10 @@ describe("N26 statement parser", () => {
     ]);
     const columnar = parseN26Statement(SAMPLE_COLUMNAR_STATEMENT);
     expect(columnar.transactions.map((row) => [row.name, row.amount])).toEqual([
-      ["Kindergeld", 1036],
+      ["KinderGeld", 1036],
       ["Kinderzuschlag", 951],
       ["Rent", -1338],
-      ["Edeka", -18.42],
+      ["Lidl", -18.42],
     ]);
   });
 
@@ -183,9 +185,77 @@ function entry(kind: string, slug: string, amount: number, paid: boolean): Entry
   };
 }
 
+const MODERN_SAMPLE = `Kontoauszug
+01.11.2026 bis 30.11.2026
+Demo Holder
+Beschreibung Verbuchungsdatum Betrag
+Edeka Markt
+Mastercard • Lebensmittel
+Wertstellung 01.11.2026
+01.11.2026 -12,40€
+Edeka Markt
+Mastercard • Lebensmittel
+Wertstellung 01.11.2026
+01.11.2026 -3,10€
+Lidl sagt Danke
+Mastercard • Lebensmittel
+Wertstellung 02.11.2026
+02.11.2026 -8,00€
+Von Savings
+Wertstellung 02.11.2026 02.11.2026 +100,00€
+GWG Gesellschaft für Wohnungs- und Gewerbebau
+Lastschriften
+Mietforderung v. 02.11.2026
+Wertstellung 02.11.2026
+02.11.2026 -1.639,66€
+GWG Gesellschaft für Wohnungs- und Gewerbebau
+Lastschriften
+Mietforderung v. 02.11.2026
+Wertstellung 02.11.2026
+02.11.2026 -90,00€
+ROLAND Rechtsschutz AG
+Lastschriften
+Wertstellung 02.11.2026
+02.11.2026 -32,69€
+Landesbank
+Mastercard • Geldautomat
+Wertstellung 03.11.2026
+03.11.2026 -50,00€
+Bundesagentur für Arbeit - Familienkasse
+Gutschriften
+INKL. KINDERZUSCHLAG 951EU
+Wertstellung 12.11.2026
+12.11.2026 +1.987,00€
+Space: Savings
+An Personal Account
+Wertstellung 02.11.2026 02.11.2026 -100,00€
+`;
+
+describe("N26 2026 statement layout", () => {
+  const statement = parseN26Statement(MODERN_SAMPLE);
+
+  it("keeps rent and garage apart and names grocery stores", () => {
+    expect(statement.periodStart).toBe("2026-11-01");
+    expect(statement.transactions.find((row) => row.name === "Apartment Rent Stuttgart")?.amount).toBe(-1639.66);
+    expect(statement.transactions.find((row) => row.name === "Garage Rent Stuttgart")?.amount).toBe(-90);
+    expect(statement.transactions.find((row) => row.name === "Rolland Legal insurance")?.amount).toBe(-32.69);
+    const edeka = statement.transactions.find((row) => row.name === "Edeka");
+    expect(edeka?.amount).toBe(-15.5);
+    expect(edeka?.mergedCount).toBe(2);
+    expect(statement.transactions.find((row) => row.name === "Lidl")?.amount).toBe(-8);
+    expect(statement.transactions.filter((row) => row.categorySlug === "transfer").map((row) => row.amount).sort((a, b) => a - b)).toEqual([-100, 100]);
+    expect(statement.transactions.find((row) => row.categorySlug === "cash-unclassified")?.needsReview).toBe(true);
+    expect(statement.transactions.find((row) => row.name === "KinderGeld")?.amount).toBe(1036);
+    expect(statement.transactions.find((row) => row.name === "Kinderzuschlag")?.amount).toBe(951);
+  });
+});
+
 describe("category seed", () => {
   it("is inserted by the Supabase migration", () => {
-    const sql = readFileSync("supabase/migrations/20261128090000_init.sql", "utf8");
+    const sql = readdirSync("supabase/migrations")
+      .filter((name) => name.endsWith(".sql"))
+      .map((name) => readFileSync(`supabase/migrations/${name}`, "utf8"))
+      .join("\n");
     for (const category of CATEGORIES) {
       expect(sql).toContain(`'${category.slug}'`);
     }

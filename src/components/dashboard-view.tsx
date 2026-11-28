@@ -13,6 +13,7 @@ import { MonthSwitcher, useMonth } from "@/components/month-switcher";
 import { Button } from "@/components/ui/button";
 import { cardClass, inputClass } from "@/components/ui/controls";
 import { Badge } from "@/components/ui/badge";
+import { SheetMonth } from "@/components/sheet-month";
 
 function tick(value: number) {
   const absolute = Math.abs(value);
@@ -35,7 +36,7 @@ export function DashboardView() {
   const [balanceDrafts, setBalanceDrafts] = useState<Record<string, string>>({});
   const recurringTotal = data.recurring
     .filter((item) => item.active && categoryBySlug(item.categorySlug, data.categories)?.kind === "expense")
-    .reduce((sum, item) => sum + item.amount, 0);
+    .reduce((sum, item) => sum + (item.amount ?? 0), 0);
 
   return (
     <div className="flex flex-col gap-6">
@@ -76,6 +77,8 @@ export function DashboardView() {
           </ul>
         </div>
       ) : null}
+
+      <SheetMonth entries={data.entries} categories={data.categories} month={month} />
 
       <StatCardGroup>
         <StatCard label="Income" value={formatEUR(summary.income)} caption="Paid in this month" />
@@ -144,7 +147,7 @@ export function DashboardView() {
               .map((item) => (
                 <li key={item.id} className="flex justify-between gap-3">
                   <span>{item.name}</span>
-                  <span className="tabular-nums">{formatEUR(item.amount)}</span>
+                  <span className="tabular-nums">{item.amount === null ? "Needs amount" : formatEUR(item.amount)}</span>
                 </li>
               ))}
           </ul>
