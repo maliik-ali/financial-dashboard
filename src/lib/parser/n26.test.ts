@@ -193,4 +193,18 @@ describe("category seed", () => {
     expect(sql).toContain("1338.00");
     expect(sql).toContain("nyfzjpqrghpukeohsqwi");
   });
+
+  it("hardens functions and covers foreign keys idempotently", () => {
+    const harden = readFileSync("supabase/migrations/20261128093000_harden_functions.sql", "utf8");
+    expect(harden).toContain("alter function public.set_updated_at() set search_path = public");
+    expect(harden).toContain("revoke execute on function public.handle_new_user() from public");
+    expect(harden).toContain("revoke execute on function public.handle_new_user() from anon");
+    expect(harden).toContain("revoke execute on function public.handle_new_user() from authenticated");
+
+    const followUp = readFileSync("supabase/migrations/20261128100000_rls_initplan_and_fk_indexes.sql", "utf8");
+    expect(followUp).toContain("(select auth.uid())");
+    expect(followUp).toContain("create index if not exists entries_account_id_idx");
+    expect(followUp).toContain("create index if not exists recurring_items_category_slug_idx");
+    expect(followUp).toContain("create index if not exists account_balances_user_id_idx");
+  });
 });

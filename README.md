@@ -47,7 +47,11 @@ The project already exists: [nyfzjpqrghpukeohsqwi](https://supabase.com/dashboar
 
 ### Run the migration
 
-SQL editor (one shot): open [the SQL editor](https://supabase.com/dashboard/project/nyfzjpqrghpukeohsqwi/sql/new), paste the full contents of `supabase/migrations/20261128090000_init.sql`, and run it.
+SQL editor: open [the SQL editor](https://supabase.com/dashboard/project/nyfzjpqrghpukeohsqwi/sql/new) and run these files in order:
+
+1. `supabase/migrations/20261128090000_init.sql` (already applied on this project)
+2. `supabase/migrations/20261128093000_harden_functions.sql` (already applied; safe to run again)
+3. `supabase/migrations/20261128100000_rls_initplan_and_fk_indexes.sql`
 
 Or with the CLI:
 
@@ -57,9 +61,9 @@ npx supabase link --project-ref nyfzjpqrghpukeohsqwi
 npx supabase db push
 ```
 
-The migration creates `profiles`, `accounts`, `months`, `categories`, `recurring_items`, `statements`, `entries`, `account_balances`, and `budgets`. It enables RLS, grants the `authenticated` role, seeds categories, and adds a signup trigger that creates Personal, Business, and Savings plus the autodebit subscriptions.
+The first migration creates `profiles`, `accounts`, `months`, `categories`, `recurring_items`, `statements`, `entries`, `account_balances`, and `budgets`. It enables RLS, grants the `authenticated` role, seeds categories, and adds a signup trigger that creates Personal, Business, and Savings plus the autodebit subscriptions.
 
-Re-running the file is safe: tables use `IF NOT EXISTS`, policies are replaced, and categories are upserted.
+`harden_functions` pins `set_updated_at` to `search_path = public` and revokes `EXECUTE` on `handle_new_user` from `public`, `anon`, and `authenticated`. The next file rewrites policies to `(select auth.uid())` and adds indexes on foreign keys that were not already indexed. All three files are safe to run again. `supabase db push` applies only the ones not yet recorded.
 
 ### Auth
 
