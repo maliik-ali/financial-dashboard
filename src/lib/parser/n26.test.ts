@@ -6,7 +6,7 @@ import { round2 } from "@/lib/money";
 import { parseExpensesCsv } from "@/lib/parser/csv";
 import { parseN26Statement } from "@/lib/parser/n26";
 import { SAMPLE_BLOCK_STATEMENT, SAMPLE_COLUMNAR_STATEMENT, SAMPLE_PERSONAL_STATEMENT } from "@/lib/parser/sample";
-import { summarizeMonth } from "@/lib/finance/aggregate";
+import { spendingPlaces, summarizeMonth } from "@/lib/finance/aggregate";
 import type { Entry } from "@/lib/types";
 
 function bySlug(statement: ReturnType<typeof parseN26Statement>, slug: string) {
@@ -161,6 +161,11 @@ describe("month totals", () => {
     expect(summary.savings).toBe(45);
     expect(summary.unpaid).toHaveLength(1);
     expect(summary.cashToClassify).toHaveLength(1);
+    expect(spendingPlaces(entries, CATEGORIES, "2026-03").map((place) => [place.section, place.amount])).toEqual([
+      ["Autodebit", 40],
+      ["One Time Bills/Payment", 10],
+      ["Cash", 5],
+    ]);
   });
 });
 

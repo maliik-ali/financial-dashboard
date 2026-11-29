@@ -21,7 +21,17 @@ function money(rows: Entry[]) {
   return rows.reduce((sum, entry) => sum + Math.abs(entry.amount), 0);
 }
 
-export function SheetMonth({ entries, categories, month }: { entries: Entry[]; categories: Category[]; month: string }) {
+export function SheetMonth({
+  entries,
+  categories,
+  month,
+  embedded = false,
+}: {
+  entries: Entry[];
+  categories: Category[];
+  month: string;
+  embedded?: boolean;
+}) {
   const rows = entries.filter((entry) => entry.occurredOn.startsWith(month) && !entry.ignored && entry.categorySlug !== "transfer");
   const inSection = (section: string) =>
     rows.filter((entry) => categoryBySlug(entry.categorySlug, categories)?.section === section);
@@ -35,8 +45,8 @@ export function SheetMonth({ entries, categories, month }: { entries: Entry[]; c
   const stores = [...new Set(grocery.map((entry) => entry.name))].sort();
 
   return (
-    <section className="rounded-xl border bg-card p-4 text-card-foreground shadow-sm">
-      <h2 className="text-base font-medium">Month sheet</h2>
+    <section className={embedded ? "p-2 text-card-foreground" : "rounded-xl border bg-card p-4 text-card-foreground shadow-sm"}>
+      {embedded ? null : <h2 className="text-base font-medium">Month sheet</h2>}
       <p className="mb-4 text-sm text-muted-foreground">Same blocks as Monthly Expenses: Autodebit, grocery by store, the other expense sections, income, and the summary.</p>
       <div className="grid gap-4 lg:grid-cols-2">
         <SheetBlock title="Autodebit" total={money(autodebit) + groceryTotal}>
