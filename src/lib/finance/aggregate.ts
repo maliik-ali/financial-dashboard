@@ -85,6 +85,41 @@ export function summarizeYear(entries: Entry[], categories: Category[], year: nu
   return { months, income, expenses, savings: round2(income - expenses) };
 }
 
+export type SpendingLine = {
+  name: string;
+  amount: number;
+  count: number;
+  unpaid: boolean;
+};
+
+export type SpendingPlace = {
+  section: string;
+  amount: number;
+  lines: SpendingLine[];
+};
+
+/** Where the month's money went, grouped the way the sheet is: one block per section, lines summed by name. */
+export function spendingPlaces(entries: Entry[], categories: Category[], month: string): SpendingPlace[] {
+  const rows = entries.filter((entry) => inMonth(entry, month) && countsAsExpense(entry, categories));
+  const sections = new Map<string, Map<string, SpendingLine>>();
+  for (const entry of rows) {
+    const section = categoryBySlug(entry.categorySlug, categories)?.section ?? "Other";
+    const lines = sections.get(section) ?? new Map<string, SpendingLine>();
+    const current = lines.get(entry.name) ?? { name: entry.name, amount: 0, count: 0, unpaid: false };
+    current.amount = round2(current.amount + Math.abs(entry.amount));
+    current.count += Math.max(1, entry.mergedCount || 1);
+    current.unpaid = current.unpaid || !entry.paid;
+    lines.set(entry.name, current);
+    sections.set(section, lines);
+  }
+  return [...sections.entries()]
+    .map(([section, lines]) => {
+      const list = [...lines.values()].sort((a, b) => b.amount - a.amount);
+      return { section, amount: round2(list.reduce((sum, line) => sum + line.amount, 0)), lines: list };
+    })
+    .sort((a, b) => b.amount - a.amount);
+}
+
 export function averageMonthlyExpenses(entries: Entry[], categories: Category[], year: number) {
   const months = summarizeYear(entries, categories, year).months.filter((month) => month.expenses > 0);
   if (months.length === 0) return 0;

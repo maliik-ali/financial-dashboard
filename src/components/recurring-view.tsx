@@ -4,7 +4,6 @@ import { useState } from "react";
 import { categoryBySlug } from "@/lib/categories";
 import { formatEUR } from "@/lib/money";
 import { useFinance } from "@/components/finance-provider";
-import { StatCard } from "@/components/werkui/stat-card";
 import { Button } from "@/components/ui/button";
 import { Field, inputClass } from "@/components/ui/controls";
 
@@ -19,11 +18,11 @@ export function RecurringView() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Recurring</h1>
-        <p className="text-sm text-muted-foreground">Autodebit lines from the sheet. Amounts come from the November statement when that debit is on it. “Needs amount” means Malik still has to fill it in. Grocery stays itemized, so it is not in this total.</p>
-      </div>
-      <div className="rounded-xl border bg-card px-7 py-4">
-        <StatCard label="Monthly total" value={formatEUR(total)} caption="Active expense subscriptions" />
+        <p className="text-sm text-muted-foreground">Subscriptions</p>
+        <h1 className="mt-1 text-4xl font-semibold tracking-tight tabular-nums">{formatEUR(total)}</h1>
+        <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+          A month, from the amounts already filled in. Blank ones still need a figure. Grocery stays on the overview, store by store, so it is not in this total.
+        </p>
       </div>
       <ul className="divide-y rounded-xl border bg-card">
         {data.recurring.map((item) => (

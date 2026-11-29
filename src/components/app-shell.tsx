@@ -10,12 +10,12 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/year", label: "Year", icon: CalendarRange },
   { href: "/entries", label: "Entries", icon: List },
+  { href: "/recurring", label: "Subscriptions", icon: Repeat },
   { href: "/upload", label: "Upload", icon: Upload },
   { href: "/import", label: "Import CSV", icon: FileSpreadsheet },
-  { href: "/recurring", label: "Recurring", icon: Repeat },
 ];
 
 function active(pathname: string, href: string) {
@@ -80,12 +80,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <span className="font-semibold">Monatsblatt</span>
         </div>
         {open ? <div className="border-b bg-card p-3 md:hidden">{nav}</div> : null}
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-8">
-          {mode === "demo" ? (
-            <p className="rounded-xl border border-accent bg-accent/60 px-4 py-2 text-sm text-accent-foreground">
-              Sample year for 2026. Figures are fictional. Connect Supabase to keep your own statements.
-            </p>
-          ) : null}
+        <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-8 md:pt-10">
+          {mode === "demo" ? <p className="text-sm text-muted-foreground">Sample year. These figures are not your statement.</p> : null}
           {notice ? (
             <p className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-2 text-sm">
               {notice}
