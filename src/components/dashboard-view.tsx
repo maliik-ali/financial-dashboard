@@ -1,19 +1,19 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { averageMonthlyExpenses, balanceAsOf, summarizeMonth, summarizeYear } from "@/lib/finance/aggregate";
-import { categoryBySlug } from "@/lib/categories";
+import { useState } from "react";
+import { balanceAsOf, summarizeYear } from "@/lib/finance/aggregate";
+import { buildMonthOverview } from "@/lib/finance/month-overview";
 import { formatEUR, formatMonth, monthEnd, shortMonth } from "@/lib/money";
 import { BarChartCard } from "@/components/werkui/bar-chart-card";
-import { StatCard, StatCardGroup } from "@/components/werkui/stat-card";
-import { CategoryDonut, GroceryLine } from "@/components/charts";
 import { useFinance } from "@/components/finance-provider";
 import { MonthSwitcher, useMonth } from "@/components/month-switcher";
-import { Button } from "@/components/ui/button";
-import { cardClass, inputClass } from "@/components/ui/controls";
-import { Badge } from "@/components/ui/badge";
+import { IncomeLines, NeedsInput, SavedHero, Subscriptions, WhereItWent } from "@/components/month-overview";
 import { SheetMonth } from "@/components/sheet-month";
+import { Button } from "@/components/ui/button";
+import { inputClass } from "@/components/ui/controls";
+
+const panel = "rounded-[20px] bg-card p-5 shadow-[0_0_4px_0_rgb(255_142_41/0.12)] md:p-7";
 
 function tick(value: number) {
   const absolute = Math.abs(value);
@@ -24,188 +24,119 @@ function tick(value: number) {
 }
 
 export function DashboardView() {
-  const { data, saveBudget, saveBalance, seedDemo, mode } = useFinance();
+  const { data, saveBalance, seedDemo, loading, error } = useFinance();
   const { month } = useMonth();
-  const summary = summarizeMonth(data.entries, data.categories, month);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+
+  if (loading) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  if (error) {
+    return (
+      <div className={panel}>
+        <h1 className="font-heading text-xl font-medium">The ledger could not be loaded</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{error}</p>
+        <p className="mt-2 text-sm text-muted-foreground">Check SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in the Vercel environment.</p>
+      </div>
+    );
+  }
+
+  const overview = buildMonthOverview(data.entries, data.categories, data.recurring, month);
   const year = Number(month.slice(0, 4));
   const yearly = summarizeYear(data.entries, data.categories, year);
-  const average = averageMonthlyExpenses(data.entries, data.categories, year);
-  const budget = data.budgets.find((item) => item.year === year)?.monthlyLimit ?? 0;
-  const left = budget - summary.expenses;
-  const [limit, setLimit] = useState(String(budget || ""));
-  const [balanceDrafts, setBalanceDrafts] = useState<Record<string, string>>({});
-  const recurringTotal = data.recurring
-    .filter((item) => item.active && categoryBySlug(item.categorySlug, data.categories)?.kind === "expense")
-    .reduce((sum, item) => sum + (item.amount ?? 0), 0);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted-foreground">Malik Ali</p>
-          <h1 className="text-2xl font-semibold tracking-tight">{formatMonth(month)}</h1>
-        </div>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-heading text-2xl font-medium">{formatMonth(month)}</h1>
         <MonthSwitcher month={month} />
       </div>
 
       {data.entries.length === 0 ? (
-        <div className={cardClass + " p-6"}>
-          <h2 className="font-medium">No entries yet</h2>
+        <div className={panel}>
+          <h2 className="font-heading text-lg font-medium">No entries yet</h2>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
-            Upload an N26 Kontoauszug or import the Monthly Expenses sheet. A fictional sample year shows how the dashboard reads once there is data.
+            Upload an N26 Kontoauszug or import the Monthly Expenses sheet. Until then nothing is invented: every figure here comes from a saved entry.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button type="button" onClick={() => seedDemo()}>
-              Load sample year
-            </Button>
-            <Link href="/upload" className="inline-flex h-8 items-center rounded-lg border px-2.5 text-sm">
+            <Link href="/upload" className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground">
               Upload statement
             </Link>
+            <Button type="button" variant="outline" onClick={() => seedDemo()}>
+              Preview with a fictional sample year
+            </Button>
           </div>
         </div>
-      ) : null}
-
-      {summary.cashToClassify.length > 0 ? (
-        <div className="rounded-xl border border-chart-2/40 bg-chart-2/10 px-4 py-3 text-sm">
-          <p className="font-medium">Cash to classify</p>
-          <ul className="mt-2 space-y-1">
-            {summary.cashToClassify.map((entry) => (
-              <li key={entry.id}>
-                {entry.name} {formatEUR(entry.amount)} — mark it cash savings or cash spending in Entries.
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
-      <SheetMonth entries={data.entries} categories={data.categories} month={month} />
-
-      <StatCardGroup>
-        <StatCard label="Income" value={formatEUR(summary.income)} caption="Paid in this month" />
-        <StatCard label="Expenses" value={formatEUR(summary.expenses)} caption="Includes unpaid planned items" />
-        <StatCard label="Savings" value={formatEUR(summary.savings)} caption="Income minus expenses" />
-        <StatCard
-          label="Budget left"
-          value={formatEUR(left)}
-          caption={`Avg spend ${formatEUR(average)} · limit ${formatEUR(budget)}`}
-          progress={budget > 0 ? Math.max(0, Math.min(100, (left / budget) * 100)) : undefined}
-        />
-      </StatCardGroup>
-
-      <form
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          const value = Number(limit);
-          if (Number.isFinite(value) && value >= 0) void saveBudget(year, value);
-        }}
-      >
-        <label className="text-sm text-muted-foreground">
-          Monthly budget for {year}
-          <input className={`${inputClass} mt-1 block w-36`} inputMode="decimal" value={limit} onChange={(event) => setLimit(event.target.value)} />
-        </label>
-        <Button type="submit" variant="outline" size="sm">
-          Save budget
-        </Button>
-      </form>
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <section className={cardClass + " p-4"}>
-          <h2 className="text-base font-medium">Category breakdown</h2>
-          <CategoryDonut data={summary.byCategory.map((category) => ({ name: category.name, value: category.amount }))} />
-        </section>
-        <section className={cardClass + " p-4"}>
-          <h2 className="text-base font-medium">Grocery trend</h2>
-          <p className="text-sm text-muted-foreground">Edeka, Pathan, and Outing, summed.</p>
-          <GroceryLine data={yearly.months.map((item) => ({ label: shortMonth(item.month), Grocery: item.grocery }))} />
-        </section>
-      </div>
-
-      <BarChartCard
-        title={`${year} income and expenses`}
-        aboveLabel="Income"
-        belowLabel="Expenses"
-        step={1000}
-        formatTick={tick}
-        data={yearly.months.map((item) => ({ label: shortMonth(item.month), above: item.income, below: item.expenses }))}
-        action={
-          <Link href={`/year?year=${year}`} className="text-sm text-primary">
-            Year overview
-          </Link>
-        }
-      />
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className={cardClass + " p-4"}>
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-medium">Subscriptions</h2>
-            <span className="text-sm font-medium tabular-nums">{formatEUR(recurringTotal)}</span>
+      ) : (
+        <>
+          <SavedHero overview={overview} />
+          <NeedsInput overview={overview} />
+          <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
+            <WhereItWent overview={overview} />
+            <div className="flex flex-col gap-5">
+              <Subscriptions overview={overview} />
+              <IncomeLines overview={overview} />
+            </div>
           </div>
-          <ul className="mt-3 space-y-2 text-sm">
-            {data.recurring
-              .filter((item) => item.active && categoryBySlug(item.categorySlug, data.categories)?.kind === "expense")
-              .map((item) => (
-                <li key={item.id} className="flex justify-between gap-3">
-                  <span>{item.name}</span>
-                  <span className="tabular-nums">{item.amount === null ? "Needs amount" : formatEUR(item.amount)}</span>
-                </li>
-              ))}
-          </ul>
-          <Link href="/recurring" className="mt-3 inline-block text-sm text-primary">
-            Edit recurring
-          </Link>
-        </section>
-        <section className={cardClass + " p-4"}>
-          <h2 className="text-base font-medium">Still to pay</h2>
-          {summary.unpaid.length === 0 ? <p className="mt-3 text-sm text-muted-foreground">Nothing planned and unpaid.</p> : null}
-          <ul className="mt-3 space-y-2 text-sm">
-            {summary.unpaid.map((entry) => (
-              <li key={entry.id} className="flex items-center justify-between gap-3">
-                <span>
-                  {entry.name} <Badge variant="outline">Unpaid</Badge>
-                </span>
-                <span className="tabular-nums">{formatEUR(Math.abs(entry.amount))}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className={cardClass + " p-4"}>
-          <h2 className="text-base font-medium">Statement balances</h2>
-          <ul className="mt-3 space-y-3 text-sm">
-            {data.accounts.map((account) => {
-              const balance = balanceAsOf(data.balances, account.name, month);
-              return (
-                <li key={account.id}>
-                  <div className="flex justify-between gap-3">
-                    <span>{account.name}</span>
-                    <span className="font-medium tabular-nums">{balance ? formatEUR(balance.balance) : "No statement yet"}</span>
-                  </div>
-                  <form
-                    className="mt-1 flex gap-2"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      const value = Number(balanceDrafts[account.name]);
-                      if (Number.isFinite(value)) void saveBalance(account.name, monthEnd(month), value);
-                    }}
-                  >
-                    <input
-                      aria-label={`${account.name} balance`}
-                      className={inputClass + " w-full"}
-                      placeholder="Set balance"
-                      value={balanceDrafts[account.name] ?? ""}
-                      onChange={(event) => setBalanceDrafts((current) => ({ ...current, [account.name]: event.target.value }))}
-                    />
-                    <Button type="submit" size="sm" variant="outline">
-                      Set
-                    </Button>
-                  </form>
-                </li>
-              );
-            })}
-          </ul>
-          {mode === "demo" ? <p className="mt-3 text-xs text-muted-foreground">Sample closing balances, not computed from the rows.</p> : null}
-        </section>
-      </div>
+
+          <BarChartCard
+            title={`${year}: income and expenses by month`}
+            aboveLabel="Income"
+            belowLabel="Expenses"
+            step={1000}
+            formatTick={tick}
+            data={yearly.months.map((item) => ({ label: shortMonth(item.month), above: item.income, below: item.expenses }))}
+            action={
+              <Link href={`/year?year=${year}`} className="text-sm text-primary">
+                Year overview
+              </Link>
+            }
+          />
+
+          <section className={panel} aria-labelledby="balances-label">
+            <h2 id="balances-label" className="font-heading text-lg font-medium">
+              Account balances from statements
+            </h2>
+            <ul className="mt-3 grid gap-4 md:grid-cols-3">
+              {data.accounts.length === 0 ? <li className="text-sm text-muted-foreground">Balances appear after the first statement is saved.</li> : null}
+              {data.accounts.map((account) => {
+                const balance = balanceAsOf(data.balances, account.name, month);
+                return (
+                  <li key={account.id} className="text-sm">
+                    <p className="text-muted-foreground">{account.name}</p>
+                    <p className="font-heading text-xl tabular-nums">{balance ? formatEUR(balance.balance) : "No statement yet"}</p>
+                    <form
+                      className="mt-2 flex gap-2"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const value = Number(drafts[account.name]?.replace(",", "."));
+                        if (Number.isFinite(value)) void saveBalance(account.name, monthEnd(month), value);
+                      }}
+                    >
+                      <input
+                        aria-label={`${account.name} balance`}
+                        className={inputClass + " w-full"}
+                        placeholder="Set balance"
+                        inputMode="decimal"
+                        value={drafts[account.name] ?? ""}
+                        onChange={(event) => setDrafts((current) => ({ ...current, [account.name]: event.target.value }))}
+                      />
+                      <Button type="submit" size="sm" variant="outline">
+                        Set
+                      </Button>
+                    </form>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+
+          <details className="group rounded-[20px] bg-card p-5 shadow-[0_0_4px_0_rgb(255_142_41/0.12)] md:p-7">
+            <summary className="cursor-pointer font-heading text-lg font-medium">Sheet detail (same blocks as Monthly Expenses)</summary>
+            <div className="mt-4">
+              <SheetMonth entries={data.entries} categories={data.categories} month={month} />
+            </div>
+          </details>
+        </>
+      )}
     </div>
   );
 }

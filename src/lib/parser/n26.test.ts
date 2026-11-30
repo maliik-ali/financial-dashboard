@@ -286,3 +286,20 @@ describe("category seed", () => {
     expect(singleOwner).not.toContain("create policy");
   });
 });
+
+describe("same-day merge scope", () => {
+  const base = { bookingType: "Mastercard Zahlung", mergedCount: 1, accountName: "Personal" };
+  it("merges grocery stores only", async () => {
+    const { mergeSameDay } = await import("@/lib/categorize");
+    const rows = mergeSameDay([
+      { ...base, date: "2026-11-05", counterparty: "LIDL SAGT DANKE", description: "", amount: -12.5 },
+      { ...base, date: "2026-11-05", counterparty: "LIDL SAGT DANKE", description: "", amount: -7.5 },
+      { ...base, date: "2026-11-05", counterparty: "Amazon", description: "", amount: -20 },
+      { ...base, date: "2026-11-05", counterparty: "Amazon", description: "", amount: -15 },
+      { ...base, date: "2026-11-05", counterparty: "GWG Stuttgart", description: "Miete", amount: -1639.66 },
+      { ...base, date: "2026-11-05", counterparty: "GWG Stuttgart", description: "Garage", amount: -90 },
+    ]);
+    expect(rows).toHaveLength(5);
+    expect(rows[0]).toMatchObject({ amount: -20, mergedCount: 2 });
+  });
+});

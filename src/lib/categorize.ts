@@ -239,10 +239,17 @@ export function categorizeTransaction(tx: RawTransaction): ClassifiedLeg[] {
   return [classifyExpense(tx, text)];
 }
 
+/**
+ * Same-day merge is for grocery stores only (several small Lidl receipts become one line).
+ * Autodebits, shopping, fuel, business and income rows are never merged, so GWG rent and
+ * GWG garage, or two separate Amazon orders, stay distinct.
+ */
 export function canMergeMerchant(tx: RawTransaction) {
+  if (tx.amount >= 0) return false;
   const text = `${tx.counterparty} ${tx.description} ${tx.bookingType}`;
   if (isInternalTransfer(text) || isAtm(text) || /familienkasse|familien\s*kasse|gwg|roland|rolland|vattenfall/i.test(text)) return false;
-  return merchantKey(tx.counterparty, tx.description).length >= 3;
+  const [first] = categorizeTransaction(tx);
+  return first?.categorySlug === "grocery" && merchantKey(tx.counterparty, tx.description).length >= 3;
 }
 
 export function mergeSameDay(rows: RawTransaction[]) {
