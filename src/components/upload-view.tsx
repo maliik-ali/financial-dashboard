@@ -58,9 +58,10 @@ export function UploadView() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Upload statement</h1>
+        <p className="text-sm text-muted-foreground">Upload</p>
+        <h1 className="font-heading text-2xl font-medium tracking-tight">Monthly bank statement</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          German N26 Kontoauszug PDFs for Personal, Business, or Savings. Transactions are parsed, categorized, and held for review before anything is saved. Uploading the same file again is flagged.
+          Upload your N26 Kontoauszug PDF each month (Personal, Business or Savings). Transactions are parsed and categorized, then held for your review. Nothing is saved until you approve it. Uploading the same file again is flagged.
         </p>
       </div>
       <label className={`${cardClass} grid cursor-pointer place-items-center border-dashed px-6 py-16 text-center`}>
