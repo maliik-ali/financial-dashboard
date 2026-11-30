@@ -1,21 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
-import { useTheme } from "next-themes";
-import { CalendarRange, FileSpreadsheet, LayoutDashboard, List, Menu, Repeat, Upload, X } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
 import { useFinance } from "@/components/finance-provider";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/year", label: "Year", icon: CalendarRange },
-  { href: "/entries", label: "Entries", icon: List },
-  { href: "/upload", label: "Upload", icon: Upload },
-  { href: "/import", label: "Import CSV", icon: FileSpreadsheet },
-  { href: "/recurring", label: "Recurring", icon: Repeat },
+  { href: "/dashboard", label: "Month" },
+  { href: "/entries", label: "Entries" },
+  { href: "/upload", label: "Upload" },
+  { href: "/year", label: "Year" },
+  { href: "/recurring", label: "Recurring" },
+  { href: "/import", label: "CSV" },
 ];
 
 function active(pathname: string, href: string) {
@@ -25,78 +22,49 @@ function active(pathname: string, href: string) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const params = useSearchParams();
+  const month = params.get("month");
   const { mode, notice, clearNotice, resetDemo } = useFinance();
-  const { theme, setTheme } = useTheme();
-  const [open, setOpen] = useState(false);
-
-  const nav = (
-    <nav aria-label="Ledger" className="flex flex-col gap-1">
-      {LINKS.map((link) => {
-        const Icon = link.icon;
-        const on = active(pathname, link.href);
-        return (
-          <Link
-            key={link.href}
-            href={link.href}
-            onClick={() => setOpen(false)}
-            className={cn(
-              "flex items-center gap-2 rounded-lg px-3 py-2 text-sm",
-              on ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
-          >
-            <Icon className="size-4" />
-            {link.label}
-          </Link>
-        );
-      })}
-    </nav>
-  );
+  const suffix = month ? `?month=${month}` : "";
 
   return (
-    <div className="min-h-screen bg-muted/40 md:grid md:grid-cols-[240px_1fr]">
-      <aside className="hidden border-r bg-card md:sticky md:top-0 md:flex md:h-screen md:flex-col md:gap-6 md:overflow-y-auto md:p-4">
-        <Link href="/dashboard" className="flex items-center gap-2 px-2 font-semibold">
-          <span className="grid size-8 place-items-center rounded-lg bg-primary text-sm text-primary-foreground">€</span>
+    <div className="min-h-screen bg-background">
+      <header className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 pt-5 md:px-8">
+        <Link href="/dashboard" className="mr-auto font-heading text-lg font-medium md:mr-0">
           Monatsblatt
         </Link>
-        {nav}
-        <div className="mt-auto flex flex-col gap-2 px-2 text-xs text-muted-foreground">
-          <p>{mode === "demo" ? "Demo ledger" : "Malik Ali"}</p>
-          <Button type="button" variant="outline" size="sm" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-            Toggle theme
-          </Button>
-          {mode === "demo" ? (
-            <Button type="button" variant="ghost" size="sm" onClick={resetDemo}>
-              Reset sample year
-            </Button>
-          ) : null}
-        </div>
-      </aside>
-      <div className="min-w-0">
-        <div className="flex items-center gap-3 border-b bg-card px-4 py-3 md:hidden">
-          <button type="button" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((value) => !value)} className="grid size-9 place-items-center rounded-md">
-            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+        <nav aria-label="Sections" className="order-last -mx-1 flex w-full gap-1 overflow-x-auto pb-1 md:order-none md:w-auto md:flex-1">
+          {LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={`${link.href}${suffix}`}
+              aria-current={active(pathname, link.href) ? "page" : undefined}
+              className={cn(
+                "shrink-0 rounded-full px-3 py-1.5 text-sm",
+                active(pathname, link.href) ? "bg-primary font-medium text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+        {mode === "demo" ? (
+          <button type="button" onClick={resetDemo} className="text-xs text-muted-foreground underline-offset-4 hover:underline" title="Fictional sample data. Click to reset.">
+            Sample data
           </button>
-          <span className="font-semibold">Monatsblatt</span>
-        </div>
-        {open ? <div className="border-b bg-card p-3 md:hidden">{nav}</div> : null}
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 p-4 md:p-8">
-          {mode === "demo" ? (
-            <p className="rounded-xl border border-accent bg-accent/60 px-4 py-2 text-sm text-accent-foreground">
-              Sample year for 2026. Figures are fictional. Connect Supabase to keep your own statements.
-            </p>
-          ) : null}
-          {notice ? (
-            <p className="flex items-center justify-between gap-3 rounded-xl border bg-card px-4 py-2 text-sm">
-              {notice}
-              <button type="button" onClick={clearNotice} className="text-muted-foreground">
-                Dismiss
-              </button>
-            </p>
-          ) : null}
-          {children}
-        </div>
-      </div>
+        ) : null}
+      </header>
+      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pb-16 pt-6 md:px-8">
+        {notice ? (
+          <p className="flex items-center justify-between gap-3 rounded-[20px] bg-card px-4 py-2 text-sm shadow-[0_0_4px_0_rgb(255_142_41/0.12)]">
+            {notice}
+            <button type="button" onClick={clearNotice} className="text-muted-foreground">
+              Dismiss
+            </button>
+          </p>
+        ) : null}
+        {children}
+      </main>
     </div>
   );
 }
